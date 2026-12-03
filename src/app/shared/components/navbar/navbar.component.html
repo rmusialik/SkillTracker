@@ -1,0 +1,27 @@
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" routerLink="/my-learning">SkillTrack</a>
+
+    <nav class="nav-links" aria-label="Main navigation">
+      <a routerLink="/my-learning" routerLinkActive="active">My Learning</a>
+      <a routerLink="/skills-matrix" routerLinkActive="active">Skills Matrix</a>
+      @if (auth.isManager()) {
+        <a routerLink="/team" routerLinkActive="active">Team Overview</a>
+        <a routerLink="/manage-courses" routerLinkActive="active">Course Catalog</a>
+        <a routerLink="/manage-skills" routerLinkActive="active">Skills Catalog</a>
+      }
+    </nav>
+
+    <div class="user-bar">
+      <app-theme-toggle />
+      <span class="user-meta">
+        @if (auth.currentUser(); as user) {
+          <app-avatar [name]="user.name" size="sm" />
+          <strong>{{ user.name }}</strong>
+          <span class="role-pill">{{ user.role }}</span>
+        }
+      </span>
+      <button type="button" class="btn-logout" (click)="auth.logout()">Sign Out</button>
+    </div>
+  </div>
+</header>

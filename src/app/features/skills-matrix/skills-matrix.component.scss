@@ -1,0 +1,360 @@
+.page {
+  max-width: 96vw;
+  height: calc(100dvh - 64px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 1rem;
+
+  @media (max-width: 768px), (max-height: 640px) {
+    height: auto;
+    overflow: visible;
+  }
+}
+
+.matrix-shell {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.page-header {
+  margin-bottom: 1rem;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.member-search {
+  width: 220px;
+}
+
+.table-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: fit-content;
+  max-width: 100%;
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0;
+
+  @media (max-width: 768px), (max-height: 640px) {
+    max-height: 70dvh;
+  }
+}
+
+.matrix-table {
+  width: auto;
+  border-collapse: collapse;
+  text-align: left;
+
+  th,
+  td {
+    padding: 0.75rem;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    vertical-align: middle;
+
+    &:last-child {
+      border-right: none;
+    }
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--bg);
+    font-size: 0.88rem;
+    font-weight: 700;
+  }
+
+  tbody tr:last-child th,
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+}
+
+.heatmap-table {
+  thead th:not(.sticky-col) {
+    font-size: 0.78rem;
+    text-align: center;
+  }
+
+  .sort-header-btn {
+    align-items: center;
+    text-align: center;
+    padding: 0.95rem 0.55rem 0.35rem;
+  }
+
+  .cat-list {
+    align-items: center;
+  }
+}
+
+.sticky-col {
+  position: sticky;
+  left: 0;
+  background: var(--surface);
+  z-index: 5;
+  min-width: 200px;
+}
+
+.matrix-table thead th.sticky-col {
+  background: var(--bg);
+  z-index: 10;
+}
+
+.skill-cat {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.matrix-table thead th.skill-header-cell {
+  padding: 0;
+  vertical-align: top;
+}
+
+.skill-header-stack {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.sort-header-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  width: 100%;
+  padding: 0.65rem 2.2rem 0.35rem 0.65rem;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+
+  &:hover,
+  &.active {
+    color: var(--primary);
+    background: rgb(37 99 235 / 0.06);
+  }
+
+  &.static-header {
+    cursor: default;
+
+    &:hover {
+      color: var(--text);
+      background: transparent;
+    }
+  }
+}
+
+.sort-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+.cat-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 0 0.65rem 0.55rem;
+}
+
+.cat-chip {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.12rem 0.45rem;
+  border-radius: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  &.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+}
+
+.target-pill {
+  padding: 0 0.65rem 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.matrix-table th.member-cell {
+  padding: 0;
+}
+
+.member-link {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0.75rem;
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    background: rgb(37 99 235 / 0.08);
+  }
+}
+
+.member-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.member-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.member-title {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.fit-badge {
+  display: inline-block;
+  margin-top: 0.35rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 0;
+  background: rgb(37 99 235 / 0.12);
+  color: var(--primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.matrix-table td.matrix-cell {
+  position: relative;
+  padding: 0;
+  text-align: center;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+
+  &.badge-mode {
+    min-width: 120px;
+
+    &:hover::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      box-shadow: inset 0 0 0 2px var(--primary);
+      pointer-events: none;
+    }
+  }
+
+  &.heatmap-mode {
+    min-width: 56px;
+
+    &:hover {
+      box-shadow: inset 0 0 0 2px #ffffff;
+    }
+  }
+}
+
+.badge-cell-inner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.course-star {
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #fbbf24;
+  -webkit-text-stroke: 2px #0f172a;
+  paint-order: stroke fill;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.star-icon {
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.cell-overlay-select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.heatmap-select {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 58px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
+  text-align-last: center;
+  -webkit-text-stroke: 2.5px #0f172a;
+  paint-order: stroke fill;
+  padding: 0;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: -2px;
+  }
+
+  option {
+    color: #0f172a;
+    background: #ffffff;
+    -webkit-text-stroke: 0;
+  }
+}

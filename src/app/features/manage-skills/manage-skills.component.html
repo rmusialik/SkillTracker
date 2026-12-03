@@ -1,0 +1,165 @@
+<main class="page">
+  <div class="page-header">
+    <div>
+      <h1>Skills &amp; Tags Catalog</h1>
+      <p class="subtitle">
+        Manage skill tags and add, update, or remove competencies tracked across your team.
+      </p>
+    </div>
+    <button type="button" class="btn-primary" (click)="startNew()">
+      {{ showForm() && !editingId() ? 'Cancel' : '+ Add Skill' }}
+    </button>
+  </div>
+
+  <section class="tags-card" aria-labelledby="tags-heading">
+    <div class="tags-header">
+      <div>
+        <h2 id="tags-heading">Category Tags</h2>
+        <p class="tags-hint">Removing a tag automatically removes it from all connected skills.</p>
+      </div>
+      <button type="button" class="btn-secondary" (click)="showTagCreator.set(!showTagCreator())">
+        {{ showTagCreator() ? 'Cancel' : '+ New Tag' }}
+      </button>
+    </div>
+
+    <div class="tags-list">
+      @for (tag of skillsService.tags(); track tag) {
+        <span class="tag-chip">
+          <span>{{ tag }}</span>
+          <button
+            type="button"
+            class="tag-remove"
+            (click)="onDeleteTag(tag)"
+            [attr.aria-label]="'Remove tag ' + tag"
+            [attr.title]="'Remove ' + tag + ' from catalog and all skills'"
+          >
+            ×
+          </button>
+        </span>
+      }
+    </div>
+
+    @if (showTagCreator()) {
+      <div class="tag-creator">
+        <div class="field tag-name-field">
+          <label for="new-tag-name">New Tag Name</label>
+          <input
+            id="new-tag-name"
+            type="text"
+            [formControl]="newTagControl"
+            placeholder="e.g. Cloud / Azure"
+            [attr.aria-invalid]="newTagControl.touched && newTagControl.invalid"
+            [attr.aria-describedby]="
+              newTagControl.touched && newTagControl.invalid ? 'new-tag-error' : null
+            "
+          />
+          @if (newTagControl.touched && newTagControl.invalid) {
+            <span id="new-tag-error" class="field-error">Tag name is required.</span>
+          }
+        </div>
+
+        <div class="field">
+          <span>Attach immediately to skills (optional)</span>
+          <app-skill-multi-select
+            [skills]="skillsService.definitions()"
+            [selectedIds]="newTagSkillIds()"
+            placeholder="Search skills to tag..."
+            ariaLabel="Attach tag to skills"
+            (selectionChange)="newTagSkillIds.set($event)"
+          />
+        </div>
+
+        <button type="button" class="btn-primary" [disabled]="savingTag()" (click)="onCreateTag()">
+          {{ savingTag() ? 'Creating...' : 'Create Tag' }}
+        </button>
+      </div>
+    }
+  </section>
+
+  @if (showForm()) {
+    <form class="editor-card" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <h2>{{ editingId() ? 'Edit Skill' : 'New Skill' }}</h2>
+      <div class="field name-field">
+        <label for="skill-name">Skill Name</label>
+        <input
+          id="skill-name"
+          type="text"
+          formControlName="name"
+          placeholder="e.g. GraphQL"
+          [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
+          [attr.aria-describedby]="
+            form.controls.name.touched && form.controls.name.invalid ? 'skill-name-error' : null
+          "
+        />
+        @if (form.controls.name.touched && form.controls.name.invalid) {
+          <span id="skill-name-error" class="field-error">
+            Skill name must be at least 2 characters.
+          </span>
+        }
+      </div>
+
+      <div class="cats-block">
+        <span class="block-label">Tags (select at least 1)</span>
+        <div class="cat-picker">
+          @for (cat of skillsService.tags(); track cat) {
+            <button
+              type="button"
+              class="cat-toggle"
+              [class.selected]="selectedCategories().has(cat)"
+              [attr.aria-pressed]="selectedCategories().has(cat)"
+              (click)="toggleCategory(cat)"
+            >
+              {{ cat }}
+            </button>
+          }
+        </div>
+        @if (categoryError()) {
+          <span class="field-error">{{ categoryError() }}</span>
+        }
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-primary" [disabled]="saving()">
+          {{ saving() ? 'Saving...' : editingId() ? 'Update Skill' : 'Create Skill' }}
+        </button>
+        @if (editingId()) {
+          <button type="button" class="btn-secondary" (click)="cancelEdit()">Cancel</button>
+        }
+      </div>
+    </form>
+  }
+
+  <div class="toolbar">
+    <app-search-input
+      class="search-box"
+      placeholder="Search skills or tags..."
+      ariaLabel="Search skills"
+      (searchChange)="query.set($event)"
+    />
+  </div>
+
+  @if (loading()) {
+    <p class="state-box" role="status">Loading skills...</p>
+  } @else if (filteredSkills().length === 0) {
+    <p class="state-box">No skills match your search.</p>
+  } @else {
+    <div class="items-grid">
+      @for (skill of filteredSkills(); track skill.id) {
+        <article class="item-card">
+          <div class="item-info">
+            <h3>{{ skill.name }}</h3>
+            <div class="tag-row">
+              @for (cat of skill.categories; track cat) {
+                <span class="tag">{{ cat }}</span>
+              }
+            </div>
+          </div>
+          <div class="item-actions">
+            <button type="button" class="btn-secondary" (click)="startEdit(skill)">Edit</button>
+            <button type="button" class="btn-danger" (click)="onDelete(skill.id)">Delete</button>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</main>

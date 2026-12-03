@@ -1,0 +1,70 @@
+<article class="course-card">
+  <div class="card-top">
+    <div>
+      <span class="category">{{ course().category }}</span>
+      <h3>{{ course().title }}</h3>
+    </div>
+    <span class="status-badge" [class]="course().status">
+      {{ statusLabel(course().status) }}
+    </span>
+  </div>
+
+  <div class="meta-row">
+    <span>Due: {{ course().dueDate }}</span>
+    @if (course().assignedBy) {
+      <span>Assigned by {{ course().assignedBy }}</span>
+    }
+    <ng-content />
+  </div>
+
+  @if (attachedSkills().length > 0) {
+    <div class="skill-tags">
+      @for (skillName of attachedSkills(); track skillName) {
+        <span class="skill-tag">{{ skillName }}</span>
+      }
+    </div>
+  }
+
+  @if (course().chapters.length > 0) {
+    <ul class="chapters-list" aria-label="Course chapters">
+      @for (chapter of course().chapters; track chapter.id) {
+        <li class="chapter-item" [class.done]="chapter.completed">
+          @if (editable()) {
+            <label class="chapter-check">
+              <input
+                type="checkbox"
+                [checked]="chapter.completed"
+                (change)="onToggleChapter(chapter.id, $event)"
+              />
+              <span>{{ chapter.title }}</span>
+            </label>
+          } @else {
+            <span class="chapter-readonly">
+              {{ chapter.completed ? '✓' : '○' }} {{ chapter.title }}
+            </span>
+          }
+          @if (chapter.durationMinutes) {
+            <span class="chapter-time">{{ chapter.durationMinutes }}m</span>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  <div class="progress-section">
+    <div class="progress-header">
+      <span>Progress</span>
+      <strong>{{ progressSummary() }}</strong>
+    </div>
+    <div
+      class="progress-track"
+      role="progressbar"
+      [attr.aria-valuenow]="course().progressPercent"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      [attr.aria-label]="course().title + ' progress'"
+    >
+      <div class="progress-fill" [style.width.%]="course().progressPercent"></div>
+    </div>
+  </div>
+</article>

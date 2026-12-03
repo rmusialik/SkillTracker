@@ -1,0 +1,80 @@
+<main class="page">
+  <div class="page-header">
+    <div>
+      <h1>Course Catalog</h1>
+      <p class="subtitle">
+        Create, edit, or remove reusable courses available when assigning to team members.
+      </p>
+    </div>
+    @if (editingTemplate()) {
+      <button type="button" class="btn-secondary" (click)="cancelEdit()">Cancel Edit</button>
+    } @else {
+      <button type="button" class="btn-primary" (click)="startNew()">
+        {{ showForm() ? 'Cancel' : '+ Add Course' }}
+      </button>
+    }
+  </div>
+
+  @if (showForm()) {
+    <app-course-form
+      [heading]="editingTemplate() ? 'Edit Catalog Course' : 'New Catalog Course'"
+      [submitLabel]="editingTemplate() ? 'Update Course' : 'Create Course'"
+      [templateOnly]="true"
+      [initialTemplate]="editingTemplate()"
+      [skills]="skillsService.definitions()"
+      [saving]="saving()"
+      (saveTemplate)="onSaveTemplate($event)"
+    />
+  }
+
+  <div class="toolbar">
+    <app-search-input
+      class="search-box"
+      placeholder="Search catalog courses..."
+      ariaLabel="Search catalog courses"
+      (searchChange)="query.set($event)"
+    />
+  </div>
+
+  @if (loading()) {
+    <p class="state-box" role="status">Loading course catalog...</p>
+  } @else if (filteredTemplates().length === 0) {
+    <p class="state-box">No catalog courses match your search.</p>
+  } @else {
+    <div class="catalog-grid">
+      @for (tpl of filteredTemplates(); track tpl.id) {
+        <article class="catalog-card">
+          <div class="card-top">
+            <div>
+              <span class="cat-label">{{ tpl.category }}</span>
+              <h3>{{ tpl.title }}</h3>
+            </div>
+            <div class="card-actions">
+              <button type="button" class="btn-secondary" (click)="startEdit(tpl)">Edit</button>
+              <button type="button" class="btn-danger" (click)="onDelete(tpl.id)">Delete</button>
+            </div>
+          </div>
+
+          @if (tpl.skillIds.length > 0) {
+            <div class="tag-row">
+              @for (skillId of tpl.skillIds; track skillId) {
+                <span class="tag">{{ skillsService.skillNameMap()[skillId] ?? skillId }}</span>
+              }
+            </div>
+          }
+
+          <ul class="chapters-preview">
+            @for (ch of tpl.chapters; track $index) {
+              <li>
+                <span>{{ ch.title }}</span>
+                @if (ch.durationMinutes) {
+                  <span class="mins">{{ ch.durationMinutes }}m</span>
+                }
+              </li>
+            }
+          </ul>
+        </article>
+      }
+    </div>
+  }
+</main>

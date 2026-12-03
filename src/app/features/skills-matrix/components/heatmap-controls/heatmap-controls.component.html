@@ -1,0 +1,123 @@
+<section class="heatmap-controls" aria-label="Matrix display and accessibility settings">
+  <div class="controls-row">
+    <div class="view-toggle" role="group" aria-label="Matrix display mode">
+      <button
+        type="button"
+        [class.active]="viewMode() === 'badges'"
+        [attr.aria-pressed]="viewMode() === 'badges'"
+        (click)="viewModeChange.emit('badges')"
+      >
+        Badge View
+      </button>
+      <button
+        type="button"
+        [class.active]="viewMode() === 'heatmap'"
+        [attr.aria-pressed]="viewMode() === 'heatmap'"
+        (click)="viewModeChange.emit('heatmap')"
+      >
+        Excel Heatmap
+      </button>
+    </div>
+
+    <label class="filter-field">
+      <span>Accessibility Preset</span>
+      <select [value]="selectedGradientId()" (change)="onPresetSelect($event)">
+        @for (preset of presets; track preset.id) {
+          <option [value]="preset.id" [selected]="preset.id === selectedGradientId()">
+            {{ preset.label }}
+          </option>
+        }
+        @if (customPresets().length > 0) {
+          <optgroup label="My Saved Presets">
+            @for (cp of customPresets(); track cp.id) {
+              <option [value]="cp.id" [selected]="cp.id === selectedGradientId()">
+                {{ cp.label }}
+              </option>
+            }
+          </optgroup>
+        }
+        <option value="custom" [selected]="selectedGradientId() === 'custom'">Custom Colors</option>
+      </select>
+    </label>
+
+    <label class="checkbox-field">
+      <input type="checkbox" [checked]="applyToBadges()" (change)="onApplyToBadgesChange($event)" />
+      <span>Apply to badges</span>
+    </label>
+
+    @if (isCustomSavedSelected()) {
+      <button type="button" class="btn-secondary" (click)="deletePreset.emit(selectedGradientId())">
+        Delete Preset
+      </button>
+    }
+
+    <label class="color-picker">
+      <span>Lowest (0)</span>
+      <input
+        type="color"
+        [value]="lowColor()"
+        (input)="onLowInput($event)"
+        aria-label="Lowest level color"
+      />
+    </label>
+
+    <label class="midpoint-slider">
+      <span>Midpoint ({{ midpoint() }}%)</span>
+      <input
+        type="range"
+        min="0"
+        max="100"
+        step="5"
+        [value]="midpoint()"
+        (input)="onMidpointInput($event)"
+        aria-label="Gradient midpoint percentage"
+      />
+    </label>
+
+    <label class="color-picker">
+      <span>Highest (10)</span>
+      <input
+        type="color"
+        [value]="highColor()"
+        (input)="onHighInput($event)"
+        aria-label="Highest level color"
+      />
+    </label>
+
+    <div class="legend" aria-label="Color scale legend">
+      @for (step of legendSteps(); track step.value) {
+        <span class="legend-chip outlined-gradient-text" [style.background-color]="step.background">
+          {{ step.value }} · {{ step.label }}
+        </span>
+      }
+    </div>
+
+    <button
+      type="button"
+      class="btn-secondary toggle-options-btn"
+      [attr.aria-expanded]="showOptions()"
+      (click)="toggleOptions.emit()"
+    >
+      {{ showOptions() ? 'Hide Options' : 'Show Options' }}
+    </button>
+  </div>
+
+  @if (selectedGradientId() === 'custom') {
+    <div class="save-row">
+      @if (customPresets().length >= 3) {
+        <span class="limit-note"> 3/3 custom presets saved. Delete one to save a new preset. </span>
+      } @else {
+        <input
+          type="text"
+          class="preset-name-input"
+          [formControl]="presetNameControl"
+          placeholder="Custom preset name..."
+          aria-label="Custom preset name"
+        />
+        <button type="button" class="btn-secondary" (click)="onSaveClick()">
+          Save Preset ({{ customPresets().length }}/3)
+        </button>
+      }
+    </div>
+  }
+</section>

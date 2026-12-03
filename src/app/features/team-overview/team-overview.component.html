@@ -1,0 +1,119 @@
+<main class="page">
+  <div class="page-header">
+    <div>
+      <h1>Team Overview</h1>
+      <p class="subtitle">Select a team member to view or assign their courses.</p>
+    </div>
+    <button type="button" class="btn-primary" (click)="showAssignForm.set(!showAssignForm())">
+      {{ showAssignForm() ? 'Cancel' : '+ Assign Course' }}
+    </button>
+  </div>
+
+  @if (showAssignForm()) {
+    <app-course-form
+      heading="Assign Course to Team Member"
+      submitLabel="Assign Course"
+      [showMemberSelect]="true"
+      [defaultUserId]="defaultAssigneeId()"
+      [members]="teamService.members()"
+      [skills]="skillsService.definitions()"
+      [templates]="courseService.templates()"
+      [saving]="isAssigning()"
+      (saveTemplate)="onSaveTemplate($event)"
+      (submitCourse)="onAssignCourse($event)"
+    />
+  }
+
+  @if (loading()) {
+    <p class="state-box" role="status">Loading team overview...</p>
+  } @else if (error()) {
+    <div class="state-box error" role="alert">
+      <p>{{ error() }}</p>
+      <button type="button" class="btn-secondary" (click)="loadData()">Retry</button>
+    </div>
+  } @else {
+    <div class="team-layout">
+      <section class="members-panel" aria-label="Employee list">
+        <app-search-input
+          placeholder="Search employees by name or position..."
+          ariaLabel="Search employees"
+          (searchChange)="memberSearchTerm.set($event)"
+        />
+
+        @if (filteredMembers().length === 0) {
+          <p class="state-box">No employees match your search.</p>
+        } @else {
+          <ul class="members-list">
+            @for (member of filteredMembers(); track member.id) {
+              @let completedCount = completedCourseCount(member.id);
+              <li>
+                <button
+                  type="button"
+                  class="member-row-btn"
+                  [class.selected]="selectedMemberId() === member.id"
+                  [attr.aria-pressed]="selectedMemberId() === member.id"
+                  (click)="selectMember(member.id)"
+                >
+                  <app-avatar [name]="member.name" />
+                  <span class="member-info">
+                    <span class="member-name">{{ member.name }}</span>
+                    <span class="member-title">{{ member.title }}</span>
+                  </span>
+                  @if (completedCount > 0) {
+                    <span
+                      class="member-star"
+                      [attr.aria-label]="completedCount + ' completed courses'"
+                      [attr.title]="completedCount + ' completed courses'"
+                    >
+                      <span class="star-icon" aria-hidden="true">★</span> {{ completedCount }}
+                    </span>
+                  }
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      @if (selectedMember(); as activeMember) {
+        <section class="courses-panel" aria-label="Selected employee courses">
+          <div class="panel-header">
+            <div>
+              <h2>{{ activeMember.name }}’s Courses</h2>
+              <p class="subtitle">{{ activeMember.title }}</p>
+            </div>
+            <div class="panel-controls">
+              <label class="filter-label">
+                <span>Status:</span>
+                <select [value]="selectedStatus()" (change)="onStatusFilterChange($event)">
+                  <option value="all">All Statuses</option>
+                  <option value="not-started">Not Started</option>
+                  <option value="in-progress">In Progress</option>
+                  <option value="completed">Completed</option>
+                </select>
+              </label>
+              <button
+                type="button"
+                class="btn-secondary"
+                (click)="selectedMemberId.set(null)"
+                aria-label="Close courses panel"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+
+          @if (filteredCourses().length === 0) {
+            <p class="state-box">No courses found for {{ activeMember.name }}.</p>
+          } @else {
+            <div class="course-grid">
+              @for (course of filteredCourses(); track course.id) {
+                <app-course-card [course]="course" [skillMap]="skillsService.skillNameMap()" />
+              }
+            </div>
+          }
+        </section>
+      }
+    </div>
+  }
+</main>

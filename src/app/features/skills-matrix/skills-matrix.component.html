@@ -1,0 +1,320 @@
+<main class="page">
+  <div class="matrix-shell">
+    <div class="page-header">
+      <div>
+        <h1>{{ auth.isManager() ? 'Team Skills Matrix' : 'My Skills Matrix' }}</h1>
+        <p class="subtitle">
+          @if (auth.isManager()) {
+            Group skills by domain, rank team fit against role presets, and switch between badge and
+            heatmap views.
+          } @else {
+            View and update your own competency levels (0–10) across all skill domains.
+          }
+        </p>
+      </div>
+    </div>
+
+    @if (showOptions()) {
+      @if (auth.isManager()) {
+        <div class="header-actions">
+          <label class="filter-field">
+            <span>Role Fit Preset</span>
+            <select [value]="activeRolePresetId()" (change)="onRolePresetChange($event)">
+              <option value="none" [selected]="activeRolePresetId() === 'none'">
+                None (Default Order)
+              </option>
+              @for (preset of skillsService.presets(); track preset.id) {
+                <option [value]="preset.id" [selected]="preset.id === activeRolePresetId()">
+                  {{ preset.name }}
+                </option>
+              }
+            </select>
+          </label>
+
+          @if (activeRolePreset()) {
+            <label class="checkbox-field">
+              <input
+                type="checkbox"
+                [checked]="showOnlyDesiredSkills()"
+                (change)="onOnlyDesiredChange($event)"
+              />
+              <span>Show only desired skills</span>
+            </label>
+          }
+
+          <button type="button" class="btn-secondary" (click)="togglePresetForm()">
+            {{ showPresetForm() ? 'Close Preset Builder' : '+ New Role Preset' }}
+          </button>
+        </div>
+      }
+
+      @if (auth.isManager() && showPresetForm()) {
+        <app-role-preset-builder
+          [definitions]="skillsService.definitions()"
+          [levelOptions]="levelOptions"
+          [saving]="isSavingPreset()"
+          [errorMessage]="presetSaveError()"
+          (savePreset)="onSavePreset($event)"
+        />
+      }
+
+      <div class="toolbar">
+        <label class="filter-field">
+          <span>Category</span>
+          <select [value]="selectedCategory()" (change)="onCategoryChange($event)">
+            <option value="all" [selected]="selectedCategory() === 'all'">All Categories</option>
+            @for (cat of allCategories(); track cat) {
+              <option [value]="cat" [selected]="cat === selectedCategory()">{{ cat }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="filter-field">
+          <span>Skill</span>
+          <select [value]="selectedSkillId()" (change)="onSkillFilterChange($event)">
+            <option value="all" [selected]="selectedSkillId() === 'all'">All Skills</option>
+            @for (skill of skillsService.definitions(); track skill.id) {
+              <option [value]="skill.id" [selected]="skill.id === selectedSkillId()">
+                {{ skill.name }}
+              </option>
+            }
+          </select>
+        </label>
+
+        @if (auth.isManager()) {
+          <app-search-input
+            class="member-search"
+            placeholder="Search employees..."
+            ariaLabel="Search employees"
+            (searchChange)="memberQuery.set($event)"
+          />
+
+          <label class="filter-field">
+            <span>Minimum Level</span>
+            <select [value]="minLevel()" (change)="onMinLevelChange($event)">
+              <option [value]="0" [selected]="minLevel() === 0">Any Level (0–10)</option>
+              <option [value]="1" [selected]="minLevel() === 1">Beginner+ (1+)</option>
+              <option [value]="4" [selected]="minLevel() === 4">Intermediate+ (4+)</option>
+              <option [value]="7" [selected]="minLevel() === 7">Advanced+ (7+)</option>
+              <option [value]="9" [selected]="minLevel() === 9">Expert (9–10)</option>
+            </select>
+          </label>
+
+          <label class="filter-field">
+            <span>Sort By</span>
+            <select [value]="sortDropdownValue()" (change)="onSortDropdownChange($event)">
+              <option value="" [selected]="sortDropdownValue() === ''">
+                {{ activeRolePreset() ? 'Role Fit (%)' : 'Default Order' }}
+              </option>
+              @for (skill of visibleSkills(); track skill.id) {
+                <option
+                  [value]="skill.id + ':desc'"
+                  [selected]="sortDropdownValue() === skill.id + ':desc'"
+                >
+                  {{ skill.name }} (High → Low)
+                </option>
+                <option
+                  [value]="skill.id + ':asc'"
+                  [selected]="sortDropdownValue() === skill.id + ':asc'"
+                >
+                  {{ skill.name }} (Low → High)
+                </option>
+              }
+            </select>
+          </label>
+        }
+      </div>
+    }
+
+    <app-heatmap-controls
+      [viewMode]="viewMode()"
+      [applyToBadges]="applyPresetToBadges()"
+      [showOptions]="showOptions()"
+      [selectedGradientId]="selectedGradientId()"
+      [lowColor]="lowColor()"
+      [highColor]="highColor()"
+      [midpoint]="midpoint()"
+      [customPresets]="customHeatmapPresets()"
+      (viewModeChange)="viewMode.set($event)"
+      (applyToBadgesChange)="applyPresetToBadges.set($event)"
+      (toggleOptions)="showOptions.set(!showOptions())"
+      (presetChange)="onGradientPresetChange($event)"
+      (lowColorChange)="onLowColorChange($event)"
+      (highColorChange)="onHighColorChange($event)"
+      (midpointChange)="onMidpointChange($event)"
+      (savePreset)="onSaveHeatmapPreset($event)"
+      (deletePreset)="onDeleteHeatmapPreset($event)"
+    />
+
+    @if (loading()) {
+      <p class="state-box" role="status">Loading skills matrix...</p>
+    } @else if (error()) {
+      <div class="state-box error" role="alert">
+        <p>{{ error() }}</p>
+        <button type="button" class="btn-secondary" (click)="loadMatrix()">Retry</button>
+      </div>
+    } @else if (visibleSkills().length === 0 || rankedMembers().length === 0) {
+      <p class="state-box">No team members or skills match your current filters.</p>
+    } @else {
+      @defer {
+        <div class="table-wrap">
+          <table class="matrix-table" [class.heatmap-table]="viewMode() === 'heatmap'">
+            <thead>
+              <tr>
+                @if (auth.isManager()) {
+                  <th scope="col" class="sticky-col">
+                    Team Member
+                    @if (activeRolePreset(); as preset) {
+                      <span class="skill-cat">Sorted by {{ preset.name }} fit</span>
+                    }
+                  </th>
+                }
+                @for (skill of visibleSkills(); track skill.id) {
+                  @let target = targetForSkill(skill.id);
+                  @let ariaSort = sortDirectionFor(skill.id);
+                  @let totalStars = auth.isManager() ? totalSkillCompletedCourses(skill.id) : 0;
+                  <th
+                    scope="col"
+                    class="skill-header-cell"
+                    [attr.aria-sort]="auth.isManager() ? ariaSort : null"
+                  >
+                    @if (totalStars > 0) {
+                      <span
+                        class="course-star"
+                        [attr.aria-label]="totalStars + ' total completed courses'"
+                      >
+                        <span class="star-icon" aria-hidden="true">★</span> {{ totalStars }}
+                      </span>
+                    }
+                    <div class="skill-header-stack">
+                      @if (auth.isManager()) {
+                        <button
+                          type="button"
+                          class="sort-header-btn"
+                          [class.active]="ariaSort !== 'none'"
+                          (click)="toggleSkillSort(skill.id)"
+                          [attr.title]="
+                            'Sort by ' +
+                            skill.name +
+                            (totalStars > 0 ? ' · ' + totalStars + ' team completed courses' : '')
+                          "
+                        >
+                          <span class="sort-title-row">
+                            <span>{{ skill.name }}</span>
+                            @if (ariaSort === 'descending') {
+                              <span aria-hidden="true">↓</span>
+                            } @else if (ariaSort === 'ascending') {
+                              <span aria-hidden="true">↑</span>
+                            }
+                          </span>
+                        </button>
+                      } @else {
+                        <div class="sort-header-btn static-header">
+                          <span class="sort-title-row">{{ skill.name }}</span>
+                        </div>
+                      }
+                      <div class="cat-list">
+                        @for (cat of skill.categories; track cat) {
+                          <button
+                            type="button"
+                            class="cat-chip"
+                            [class.active]="selectedCategory() === cat"
+                            (click)="toggleCategoryTag(cat)"
+                            [attr.aria-pressed]="selectedCategory() === cat"
+                            [attr.title]="'Filter by ' + cat"
+                          >
+                            {{ cat }}
+                          </button>
+                        }
+                      </div>
+                      @if (target !== null) {
+                        <div class="target-pill">Target: {{ target }}/10</div>
+                      }
+                    </div>
+                  </th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rankedMembers(); track row.member.id) {
+                <tr>
+                  @if (auth.isManager()) {
+                    <th scope="row" class="sticky-col member-cell">
+                      <a
+                        class="member-link"
+                        [routerLink]="['/team']"
+                        [queryParams]="{ memberId: row.member.id }"
+                        [attr.title]="'Open ' + row.member.name + ' in Team Overview'"
+                      >
+                        <div class="member-row">
+                          <app-avatar [name]="row.member.name" size="sm" />
+                          <div>
+                            <div class="member-name">{{ row.member.name }}</div>
+                            <div class="member-title">{{ row.member.title }}</div>
+                            @if (row.fitScore !== null) {
+                              <span class="fit-badge">Fit: {{ row.fitScore }}%</span>
+                            }
+                          </div>
+                        </div>
+                      </a>
+                    </th>
+                  }
+                  @for (skill of visibleSkills(); track skill.id) {
+                    @let level = skillsService.getLevel(row.member.id, skill.id);
+                    @let completedCourses = completedCourseCount(row.member.id, skill.id);
+                    @let bgColor = cellBackground(level);
+                    <td
+                      class="matrix-cell"
+                      [class.badge-mode]="viewMode() === 'badges'"
+                      [class.heatmap-mode]="viewMode() === 'heatmap'"
+                      [style.background-color]="viewMode() === 'heatmap' ? bgColor : null"
+                      [title]="
+                        row.member.name +
+                        ' · ' +
+                        skill.name +
+                        ': ' +
+                        level +
+                        '/10' +
+                        (completedCourses > 0
+                          ? ' (' + completedCourses + ' completed courses)'
+                          : '')
+                      "
+                    >
+                      @if (completedCourses > 0) {
+                        <span
+                          class="course-star"
+                          [attr.aria-label]="completedCourses + ' completed courses'"
+                        >
+                          <span class="star-icon" aria-hidden="true">★</span> {{ completedCourses }}
+                        </span>
+                      }
+                      @if (viewMode() === 'badges') {
+                        <div class="badge-cell-inner">
+                          <app-skill-badge [level]="level" [bgColor]="bgColor" />
+                        </div>
+                      }
+                      <select
+                        [class]="viewMode() === 'badges' ? 'cell-overlay-select' : 'heatmap-select'"
+                        [value]="level"
+                        [attr.aria-label]="row.member.name + ' ' + skill.name + ' level'"
+                        (change)="onLevelChange(row.member.id, skill.id, $event)"
+                      >
+                        @for (opt of levelOptions; track opt.value) {
+                          <option [value]="opt.value" [selected]="opt.value === level">
+                            {{ viewMode() === 'badges' ? opt.label : opt.value }}
+                          </option>
+                        }
+                      </select>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @placeholder {
+        <p class="state-box">Preparing skills matrix...</p>
+      }
+    }
+  </div>
+</main>

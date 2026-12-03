@@ -1,0 +1,17 @@
+.git
+.husky
+.vscode
+.angular
+node_modules
+dist
+data
+notes
+coverage
+.env
+.env.*
+*.log
+*.db
+*.sqlite
+*.sqlite3
+*-wal
+*-shm

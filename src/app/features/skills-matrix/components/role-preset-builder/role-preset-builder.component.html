@@ -1,0 +1,44 @@
+<section class="preset-builder" aria-label="Create role skill preset">
+  <h2>Define Role Skill Preset</h2>
+  <div class="preset-name-row">
+    <label class="field">
+      <span>Role Name</span>
+      <input
+        type="text"
+        [formControl]="nameControl"
+        placeholder="e.g. Full-Stack Lead"
+        [attr.aria-invalid]="nameControl.touched && nameControl.invalid"
+        [attr.aria-describedby]="
+          nameControl.touched && nameControl.invalid ? 'preset-name-error' : null
+        "
+      />
+    </label>
+    @if (nameControl.touched && nameControl.invalid) {
+      <span id="preset-name-error" class="field-error">
+        Role name must be at least 2 characters.
+      </span>
+    }
+  </div>
+
+  <div class="preset-skills-grid">
+    @for (skill of definitions(); track skill.id) {
+      <label class="preset-skill-item">
+        <span>{{ skill.name }}</span>
+        <select [value]="draftTargets()[skill.id] ?? 0" (change)="onTargetChange(skill.id, $event)">
+          <option [value]="0">Not required</option>
+          @for (opt of levelOptions().slice(1); track opt.value) {
+            <option [value]="opt.value">Target {{ opt.label }}</option>
+          }
+        </select>
+      </label>
+    }
+  </div>
+
+  @if (validationError() || errorMessage()) {
+    <p class="field-error" role="alert">{{ validationError() || errorMessage() }}</p>
+  }
+
+  <button type="button" class="btn-primary" [disabled]="saving()" (click)="onSave()">
+    {{ saving() ? 'Saving...' : 'Save & Apply Preset' }}
+  </button>
+</section>

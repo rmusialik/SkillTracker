@@ -1,0 +1,73 @@
+.multi-select {
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.ms-header {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.45rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.ms-search {
+  flex: 1;
+}
+
+.ms-count {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  padding-right: 0.25rem;
+}
+
+.ms-list {
+  max-height: 190px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.ms-option {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.42rem 0.65rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.85rem;
+  cursor: pointer;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover {
+    background: rgb(37 99 235 / 0.06);
+  }
+
+  input[type='checkbox'] {
+    accent-color: var(--primary);
+    cursor: pointer;
+  }
+}
+
+.ms-name {
+  font-weight: 600;
+}
+
+.ms-cats {
+  margin-left: auto;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.ms-empty {
+  margin: 0;
+  padding: 0.85rem;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  text-align: center;
+}

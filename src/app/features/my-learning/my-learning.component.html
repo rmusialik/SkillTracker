@@ -1,0 +1,102 @@
+<main class="page">
+  <div class="page-header">
+    <div>
+      <h1>My Learning</h1>
+      <p class="subtitle">Track your active courses and check off chapters as you finish them.</p>
+    </div>
+    <button type="button" class="btn-primary" (click)="showAddForm.set(!showAddForm())">
+      {{ showAddForm() ? 'Cancel' : '+ Add Self-Study Course' }}
+    </button>
+  </div>
+
+  @if (!loading() && !error()) {
+    <section class="stats-grid" aria-label="Learning summary">
+      <div class="stat-card">
+        <span class="stat-label">Total Courses</span>
+        <strong class="stat-value">{{ stats().total }}</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">In Progress</span>
+        <strong class="stat-value">{{ stats().inProgress }}</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Completed</span>
+        <strong class="stat-value">{{ stats().completed }}</strong>
+      </div>
+    </section>
+  }
+
+  @if (showAddForm()) {
+    <app-course-form
+      heading="Add Self-Study Course"
+      submitLabel="Save Course"
+      [defaultUserId]="auth.currentUser()?.id ?? ''"
+      [skills]="skillsService.definitions()"
+      [saving]="isSaving()"
+      (submitCourse)="onAddCourse($event)"
+    />
+  }
+
+  <div class="toolbar">
+    <input
+      type="search"
+      [formControl]="searchControl"
+      placeholder="Search courses by title or category..."
+      aria-label="Search courses"
+      class="search-input"
+    />
+
+    <div class="filter-pills" role="group" aria-label="Filter by status">
+      <button
+        type="button"
+        [class.active]="statusFilter() === 'all'"
+        (click)="statusFilter.set('all')"
+      >
+        All
+      </button>
+      <button
+        type="button"
+        [class.active]="statusFilter() === 'not-started'"
+        (click)="statusFilter.set('not-started')"
+      >
+        Not Started
+      </button>
+      <button
+        type="button"
+        [class.active]="statusFilter() === 'in-progress'"
+        (click)="statusFilter.set('in-progress')"
+      >
+        In Progress
+      </button>
+      <button
+        type="button"
+        [class.active]="statusFilter() === 'completed'"
+        (click)="statusFilter.set('completed')"
+      >
+        Completed
+      </button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <p class="state-box" role="status">Loading your courses...</p>
+  } @else if (error()) {
+    <div class="state-box error" role="alert">
+      <p>{{ error() }}</p>
+      <button type="button" class="btn-secondary" (click)="loadCourses()">Retry</button>
+    </div>
+  } @else if (filteredCourses().length === 0) {
+    <p class="state-box">No courses match your current filter.</p>
+  } @else {
+    <div class="course-grid">
+      @for (course of filteredCourses(); track course.id) {
+        <app-course-card
+          [course]="course"
+          [skillMap]="skillsService.skillNameMap()"
+          [editable]="true"
+          (chapterToggle)="onChapterToggle(course.id, $event)"
+        />
+      }
+    </div>
+  }
+</main>

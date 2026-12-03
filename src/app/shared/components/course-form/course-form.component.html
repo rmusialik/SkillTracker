@@ -1,0 +1,160 @@
+<form class="course-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+  <h2>{{ heading() }}</h2>
+  @if (templates().length > 0) {
+    <div class="template-bar">
+      <label class="field">
+        <span>Pick from Course Catalog (optional)</span>
+        <select [value]="selectedTemplateId()" (change)="onTemplateSelect($event)">
+          <option value="">— Create custom course —</option>
+          @for (tpl of templates(); track tpl.id) {
+            <option [value]="tpl.id">{{ tpl.title }} ({{ tpl.category }})</option>
+          }
+        </select>
+      </label>
+    </div>
+  }
+  <div class="form-grid">
+    @if (showMemberSelect()) {
+      <div class="field">
+        <label for="cf-member">Team Member</label>
+        <select id="cf-member" formControlName="userId">
+          @for (member of members(); track member.id) {
+            <option [value]="member.id">{{ member.name }} ({{ member.title }})</option>
+          }
+        </select>
+      </div>
+    }
+
+    <div class="field">
+      <label for="cf-title">Course Title</label>
+      <input
+        id="cf-title"
+        type="text"
+        formControlName="title"
+        placeholder="e.g. Angular Testing Deep Dive"
+        [attr.aria-invalid]="form.controls.title.touched && form.controls.title.invalid"
+        [attr.aria-describedby]="
+          form.controls.title.touched && form.controls.title.invalid ? 'cf-title-error' : null
+        "
+      />
+      @if (form.controls.title.touched && form.controls.title.errors) {
+        <span id="cf-title-error" class="field-error">Title must be at least 3 characters.</span>
+      }
+    </div>
+
+    <div class="field">
+      <label for="cf-category">Category</label>
+      <select id="cf-category" formControlName="category">
+        <option value="Frontend">Frontend</option>
+        <option value="Backend">Backend</option>
+        <option value="Testing">Testing</option>
+        <option value="Accessibility">Accessibility</option>
+        <option value="Security">Security</option>
+        <option value="Leadership">Leadership</option>
+        @if (
+          form.controls.category.value &&
+          !['Frontend', 'Backend', 'Testing', 'Accessibility', 'Security', 'Leadership'].includes(
+            form.controls.category.value
+          )
+        ) {
+          <option [value]="form.controls.category.value">{{ form.controls.category.value }}</option>
+        }
+      </select>
+    </div>
+
+    @if (!templateOnly()) {
+      <div class="field">
+        <label for="cf-due">Due Date</label>
+        <input
+          id="cf-due"
+          type="date"
+          formControlName="dueDate"
+          [attr.aria-invalid]="form.controls.dueDate.touched && form.controls.dueDate.invalid"
+          [attr.aria-describedby]="
+            form.controls.dueDate.touched && form.controls.dueDate.invalid ? 'cf-due-error' : null
+          "
+        />
+        @if (form.controls.dueDate.touched && form.controls.dueDate.errors) {
+          <span id="cf-due-error" class="field-error">
+            @if (form.controls.dueDate.errors['pastDate']) {
+              Due date cannot be in the past.
+            } @else {
+              Due date is required.
+            }
+          </span>
+        }
+      </div>
+    }
+  </div>
+
+  @if (skills().length > 0) {
+    <div class="section-block">
+      <span class="section-label">Related Skills (optional)</span>
+      <app-skill-multi-select
+        [skills]="skills()"
+        [selectedIds]="selectedSkillIds()"
+        placeholder="Search skills to attach..."
+        ariaLabel="Related skills"
+        (selectionChange)="selectedSkillIds.set($event)"
+      />
+    </div>
+  }
+
+  <div class="section-block" formArrayName="chapters">
+    <div class="chapters-header">
+      <span class="section-label">Chapters (at least 1)</span>
+      <button type="button" class="btn-secondary" (click)="addChapter()">+ Add Chapter</button>
+    </div>
+
+    <div class="chapters-list">
+      @for (ctrl of chapters.controls; track $index) {
+        <div class="chapter-row" [formGroupName]="$index">
+          <input
+            type="text"
+            formControlName="title"
+            [placeholder]="'Chapter ' + ($index + 1) + ' title'"
+            aria-label="Chapter title"
+          />
+          <input
+            type="number"
+            min="1"
+            formControlName="durationMinutes"
+            placeholder="Minutes (optional)"
+            aria-label="Chapter duration in minutes"
+            class="duration-input"
+          />
+          @if (chapters.length > 1) {
+            <button
+              type="button"
+              class="btn-secondary"
+              (click)="removeChapter($index)"
+              aria-label="Remove chapter"
+            >
+              Remove
+            </button>
+          }
+        </div>
+      }
+    </div>
+    @if (chapters.touched && chapters.invalid) {
+      <span class="field-error">Each chapter needs a title (min 2 characters).</span>
+    }
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn-primary" [disabled]="saving()">
+      {{ saving() ? 'Saving...' : submitLabel() }}
+    </button>
+
+    @if (showMemberSelect() && !selectedTemplateId()) {
+      <label class="save-tpl-check">
+        <input
+          type="checkbox"
+          [checked]="saveAsTemplate()"
+          (change)="onSaveAsTemplateChange($event)"
+        />
+        <span>Save to Course Catalog for reuse</span>
+      </label>
+    }
+  </div>
+</form>

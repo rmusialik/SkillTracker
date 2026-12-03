@@ -1,0 +1,31 @@
+<div class="multi-select">
+  <div class="ms-header">
+    <app-search-input
+      class="ms-search"
+      [placeholder]="placeholder()"
+      [ariaLabel]="placeholder()"
+      (searchChange)="query.set($event)"
+    />
+    <span class="ms-count">{{ selectedIds().size }} selected</span>
+  </div>
+
+  <div class="ms-list" role="group" [attr.aria-label]="ariaLabel()">
+    @if (filteredSkills().length === 0) {
+      <p class="ms-empty">No matching skills.</p>
+    } @else {
+      @for (skill of filteredSkills(); track skill.id) {
+        <label class="ms-option">
+          <input
+            type="checkbox"
+            [checked]="selectedIds().has(skill.id)"
+            (change)="toggle(skill.id)"
+          />
+          <span class="ms-name">{{ skill.name }}</span>
+          @if (skill.categories.length > 0) {
+            <span class="ms-cats">{{ skill.categories.join(' · ') }}</span>
+          }
+        </label>
+      }
+    }
+  </div>
+</div>
