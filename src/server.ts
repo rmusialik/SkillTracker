@@ -11,7 +11,10 @@ import { createApiRouter } from './server/api.routes';
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
-const angularApp = new AngularNodeAppEngine();
+const angularApp = new AngularNodeAppEngine({
+  allowedHosts: ['localhost', '*.azurewebsites.net'],
+  trustProxyHeaders: true,
+});
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
