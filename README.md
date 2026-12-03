@@ -83,6 +83,9 @@ npm run serve:ssr:course-tracker   # Run built Express + SSR server (http://loca
 - **Product Features**
   - **Team Assembler:** Suggest best-fit project teams by balancing skill profiles and factoring in member availability/calendar allocations.
   - **Skill Level Spotlight:** Clicking a level in the heatmap legend highlights matching cells and dims all others.
+  - **User & Org Management:** Account creation/deletion, organization tree overview, and per-role/per-manager visibility rules controlling who can see whom across overviews.
+  - **Completion Alerts:** Automatic notifications to superiors when a team member finishes a course they had an alert assigned to.
+  - **External Platform Integrations:** Sync courses and completions from external learning platforms (such as Udemy).
 - **Technical & UX Polish**
   - **Full Accessibility Pass:** Visible keyboard focus ring on Badge View `<select>` overlays, `aria-describedby` cleanup when login fields are valid, and dark-mode adaptive tier/status badge colors.
   - **Backend Hardening & Tests:** Async `crypto.scrypt` on login, stricter payload/FK validation (`PATCH /api/skills` integer check, `DELETE /api/tags/:name` 404 handling, `400` on malformed JSON), and integration tests for `src/server/**`.
