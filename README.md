@@ -4,13 +4,13 @@ A full-stack learning and team-competency tracker built with **Angular 22 (SSR +
 
 ## Tech Stack & Why
 
-| Layer                     | Choice                                              | Why                                                                                                                                                                  |
-| :------------------------ | :-------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Frontend Framework**    | **Angular 22** (Standalone + Signals + OnPush)      | Fine-grained reactivity with Signals and standalone components without NgRx boilerplate; built-in `@if`/`@for` control flow and `@defer`.                            |
-| **Styling**               | **SCSS + CSS Custom Properties**                    | Component-scoped styles with shared utility classes and instant `[data-theme='dark']` switching via CSS variables.                                                   |
-| **Language**              | **TypeScript (`strict: true`)**                     | Catches nullability, narrowing, and API contract mismatches at compile time across both client and server.                                                           |
-| **Backend & Persistence** | **Express 5 + Node `node:sqlite`**                  | Runs inside the Angular SSR server with zero external database setup, providing persistent SQLite storage, relational cascades, and real `HttpOnly` cookie sessions. |
-| **Testing & Tooling**     | **Vitest, ESLint, Prettier, Husky (`lint-staged`)** | Fast JSDOM unit tests, Angular template/a11y linting, and automatic formatting/linting on every commit.                                                              |
+| Layer                     | Choice                                              | Why                                                                                                                  |
+| :------------------------ | :-------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------- |
+| **Frontend Framework**    | **Angular 22** (Standalone + Signals + OnPush)      | Built-in reactivity with Signals and standalone components without NgRx boilerplate, plus `@if`/`@for` and `@defer`. |
+| **Styling**               | **SCSS + CSS Custom Properties**                    | Component-scoped styles with shared utility classes and `[data-theme='dark']` switching via CSS variables.           |
+| **Language**              | **TypeScript (`strict: true`)**                     | Catches nullability and type mismatches at compile time across both client and server.                               |
+| **Backend & Persistence** | **Express 5 + Node `node:sqlite`**                  | Runs inside the Angular SSR server with no external DB setup, giving real SQLite persistence and cookie sessions.    |
+| **Testing & Tooling**     | **Vitest, ESLint, Prettier, Husky (`lint-staged`)** | Fast JSDOM unit tests, Angular template checks, and automatic formatting/linting on commit.                          |
 
 ---
 
@@ -29,7 +29,7 @@ A full-stack learning and team-competency tracker built with **Angular 22 (SSR +
   - Managers view the full team matrix with role-fit scoring, per-skill column sorting, and category/member filters; members view and update their own skill levels (`0–10`).
   - Toggle between **Badge View** and **Heatmap View** with color-blind-safe presets (Deuteranopia/Protanopia, Tritanopia), custom low/high color pickers, a `0–100%` gradient midpoint slider, and saved custom presets.
 - **Skills & Tags Catalog (`/manage-skills`, Manager Only)**
-  - Create, edit, and delete skills and category tags (cascading tag/skill removals cleanly via SQLite foreign keys).
+  - Create, edit, and delete skills and category tags (tag/skill removals cascade via SQLite foreign keys).
 - **Course Catalog (`/manage-courses`, Manager Only)**
   - Create, edit, and delete reusable course templates with pre-filled chapters and skill tags.
 - **UI Utilities**
@@ -44,7 +44,7 @@ A full-stack learning and team-competency tracker built with **Angular 22 (SSR +
 ```bash
 npm install                        # Install dependencies and set up Husky git hooks
 npm start                          # Run Angular dev + SSR server (http://localhost:4200)
-npm test -- --watch=false          # Run Vitest unit tests (25 files, 118 tests)
+npm test -- --watch=false          # Run Vitest unit tests (31 files, 147 tests)
 npm run lint                       # Run ESLint + Angular template checks
 npm run format                     # Format src/**/*.{ts,html,scss} with Prettier
 npm run format:check               # Verify Prettier formatting
@@ -67,7 +67,7 @@ npm run serve:ssr:course-tracker   # Run built Express + SSR server (http://loca
 | **TypeScript**                        | `"strict": true`, `noImplicitOverride`, `noImplicitReturns`, zero `any` types, typed domain models (`src/app/core/models/`), and explicit narrowing (`requireUser(req)`, `@if (...; as ...)`).                                                                                            |
 | **CSS & SCSS**                        | Global `box-sizing: border-box`, CSS custom properties with `[data-theme='dark']`, Flexbox/Grid layouts, `100dvh` matrix viewport with `@media` mobile/short-screen fallback, and shared `.btn-*` / `.outlined-gradient-text` utilities.                                                  |
 | **HTTP, DOM & Rendering**             | `HttpClient` with `httpErrorInterceptor` (`15s` timeout, `GET` exponential-backoff `retry`, `ApiError` mapping) and `authInterceptor` (`withCredentials`), `NotificationService` toasts, SSR-safe `isPlatformBrowser` / `DOCUMENT` guards, and interpolation-based XSS protection.        |
-| **Angular**                           | Standalone components split into `.ts`/`.html`/`.scss` (with tiny UI atoms single-file), `@if`/`@for` (`track`), `input()`/`output()`, `inject()`, `OnPush` change detection, Reactive Forms + custom `futureOrTodayDateValidator`, lazy routes, and 25 Vitest + `TestBed` specs.         |
+| **Angular**                           | Standalone components split into `.ts`/`.html`/`.scss` (with tiny UI atoms single-file), `@if`/`@for` (`track`), `input()`/`output()`, `inject()`, `OnPush` change detection, Reactive Forms + custom `futureOrTodayDateValidator`, lazy routes, and 31 Vitest + `TestBed` specs.         |
 | **RxJS**                              | `toSignal()` + `debounceTime(200)` + `distinctUntilChanged()` for search, `forkJoin` for parallel page loads, `concatMap` + inner `catchError` queues on rapid chapter/skill edits (preventing lost updates), `takeUntilDestroyed()`, and zero nested `.subscribe()` calls.               |
 | **State Management (Flux & Signals)** | Signal-based stores (`AuthService`, `CourseService`, `SkillsService`, `TeamService`) with `.reset()` on logout; `SkillsService` and `AuthService` expose `.asReadonly()` views over private signals.                                                                                      |
 | **Tooling**                           | `@angular/build:application` (Vite + esbuild), `package-lock.json`, ESLint flat config (`eslint.config.js`) + `eslint-config-prettier`, Prettier (`.prettierrc`), `husky` + `lint-staged` pre-commit hook, and Vitest.                                                                    |

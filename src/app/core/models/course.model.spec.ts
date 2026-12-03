@@ -16,4 +16,16 @@ describe('computeCourseProgress', () => {
     ]);
     expect(progress).toBe(20);
   });
+
+  it('returns 0 when chapters list is empty', () => {
+    expect(computeCourseProgress([])).toBe(0);
+  });
+
+  it('falls back to chapter count when a chapter has durationMinutes of 0', () => {
+    const progress = computeCourseProgress([
+      { id: '1', title: 'Intro', durationMinutes: 0, completed: true },
+      { id: '2', title: 'Practice', durationMinutes: 60, completed: false },
+    ]);
+    expect(progress).toBe(50);
+  });
 });

@@ -219,4 +219,23 @@ describe('SkillsService', () => {
     expect(service.tags()).toEqual(['Systems']);
     expect(service.definitions()[0].categories).toEqual(['Systems']);
   });
+
+  it('clears all skill, preset, and tag signals on reset', () => {
+    service.loadSkills().subscribe();
+    httpMock.expectOne('/api/skills').flush({
+      definitions: [skillA],
+      memberSkills: [memberSkillA],
+      presets: [presetA],
+    });
+    service.loadTags().subscribe();
+    httpMock.expectOne('/api/tags').flush(['Frontend']);
+
+    service.reset();
+
+    expect(service.definitions()).toEqual([]);
+    expect(service.memberSkills()).toEqual([]);
+    expect(service.presets()).toEqual([]);
+    expect(service.customHeatmapPresets()).toEqual([]);
+    expect(service.tags()).toEqual([]);
+  });
 });

@@ -25,4 +25,20 @@ describe('calculateRoleFitScore', () => {
     );
     expect(score).toBe(50);
   });
+
+  it('returns 100 when requirements are empty or all targets are 0', () => {
+    expect(calculateRoleFitScore([], () => 0)).toBe(100);
+    expect(calculateRoleFitScore([{ skillId: 's-angular', targetLevel: 0 }], () => 0)).toBe(100);
+  });
+
+  it('counts unrated skills (level 0) as 0% toward total fit score', () => {
+    const score = calculateRoleFitScore(
+      [
+        { skillId: 's-angular', targetLevel: 8 },
+        { skillId: 's-ts', targetLevel: 8 },
+      ],
+      (id) => (id === 's-angular' ? 8 : 0),
+    );
+    expect(score).toBe(50);
+  });
 });

@@ -1,10 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { vi } from 'vitest';
 import { LoginResponse } from '../models/user.model';
 import { AuthService } from './auth.service';
+import { CourseService } from './course.service';
+import { SkillsService } from './skills.service';
+import { TeamService } from './team.service';
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -76,8 +80,11 @@ describe('AuthService', () => {
     expect(localStorage.getItem('course_tracker_session')).toBeNull();
   });
 
-  it('clears session, notifies server logout, and navigates to /login on logout', () => {
+  it('clears session, resets feature stores, notifies server logout, and navigates to /login', () => {
     const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const courseResetSpy = vi.spyOn(TestBed.inject(CourseService), 'reset');
+    const skillsResetSpy = vi.spyOn(TestBed.inject(SkillsService), 'reset');
+    const teamResetSpy = vi.spyOn(TestBed.inject(TeamService), 'reset');
 
     service.logout();
 
@@ -87,6 +94,45 @@ describe('AuthService', () => {
     req.flush(null, { status: 204, statusText: 'No Content' });
 
     expect(service.isAuthenticated()).toBe(false);
+    expect(courseResetSpy).toHaveBeenCalledTimes(1);
+    expect(skillsResetSpy).toHaveBeenCalledTimes(1);
+    expect(teamResetSpy).toHaveBeenCalledTimes(1);
     expect(navigateSpy).toHaveBeenCalledWith(['/login']);
+  });
+
+  it('returns null without failing when /api/auth/session errors', () => {
+    let result: unknown;
+    service.restoreSession().subscribe((user) => {
+      result = user;
+    });
+
+    const req = httpMock.expectOne('/api/auth/session');
+    req.flush({ message: 'Server down' }, { status: 500, statusText: 'Server Error' });
+
+    expect(result).toBeNull();
+    expect(service.isAuthenticated()).toBe(false);
+  });
+
+  it('skips /api/auth/session HTTP call on server platform', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: PLATFORM_ID, useValue: 'server' },
+      ],
+    });
+    const serverAuth = TestBed.inject(AuthService);
+    const serverHttpMock = TestBed.inject(HttpTestingController);
+
+    let result: unknown;
+    serverAuth.restoreSession().subscribe((user) => {
+      result = user;
+    });
+
+    serverHttpMock.expectNone('/api/auth/session');
+    expect(result).toBeNull();
+    serverHttpMock.verify();
   });
 });

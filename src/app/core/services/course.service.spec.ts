@@ -195,4 +195,16 @@ describe('CourseService', () => {
 
     expect(service.templates()).toEqual([secondTemplate]);
   });
+
+  it('clears myCourses, teamCourses, and templates on reset', () => {
+    service.myCourses.set([baseCourse]);
+    service.teamCourses.set([baseCourse]);
+    service.templates.set([baseTemplate]);
+
+    service.reset();
+
+    expect(service.myCourses()).toEqual([]);
+    expect(service.teamCourses()).toEqual([]);
+    expect(service.templates()).toEqual([]);
+  });
 });

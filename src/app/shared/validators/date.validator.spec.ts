@@ -1,4 +1,5 @@
 import { FormControl } from '@angular/forms';
+import { vi } from 'vitest';
 import { futureOrTodayDateValidator, todayLocalIsoDate } from './date.validator';
 
 describe('futureOrTodayDateValidator', () => {
@@ -23,5 +24,12 @@ describe('futureOrTodayDateValidator', () => {
   it('returns null for a future date', () => {
     const control = new FormControl('2099-12-31', { nonNullable: true });
     expect(validator(control)).toBeNull();
+  });
+
+  it('formats local calendar date without shifting to UTC day', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 5, 15, 0, 15, 0));
+    expect(todayLocalIsoDate()).toBe('2026-06-15');
+    vi.useRealTimers();
   });
 });
