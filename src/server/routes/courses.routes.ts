@@ -11,6 +11,7 @@ import {
 import { todayLocalIsoDate } from '../../app/shared/validators/date.validator';
 import { AuthenticatedRequest, requireManager, requireUser } from '../middleware/auth.middleware';
 import { sendProblem } from '../problem-detail';
+import { authRepository } from '../repositories/auth.repository';
 import { coursesRepository } from '../repositories/courses.repository';
 
 function isValidFutureOrTodayDate(value: string): boolean {
@@ -45,9 +46,13 @@ export function createCoursesRouter(): Router {
   router.post('/courses', (req: AuthenticatedRequest, res) => {
     const payload = req.body as Partial<CreateCourseRequest>;
     if (
-      !payload.userId ||
-      !payload.title?.trim() ||
-      !payload.category?.trim() ||
+      typeof payload.userId !== 'string' ||
+      !payload.userId.trim() ||
+      typeof payload.title !== 'string' ||
+      payload.title.trim().length < 3 ||
+      typeof payload.category !== 'string' ||
+      !payload.category.trim() ||
+      typeof payload.dueDate !== 'string' ||
       !payload.dueDate ||
       !Array.isArray(payload.chapters) ||
       payload.chapters.length === 0 ||
@@ -56,6 +61,11 @@ export function createCoursesRouter(): Router {
       sendProblem(res, 400, 'Missing or invalid required course fields or chapters', {
         instance: req.originalUrl,
       });
+      return;
+    }
+
+    if (!authRepository.userExists(payload.userId)) {
+      sendProblem(res, 404, 'Target user not found', { instance: req.originalUrl });
       return;
     }
 
@@ -117,11 +127,22 @@ export function createCoursesRouter(): Router {
       if (
         !Array.isArray(patch.chapters) ||
         patch.chapters.length === 0 ||
-        patch.chapters.some((ch) => typeof ch?.title !== 'string' || ch.title.trim().length < 2)
+        patch.chapters.some(
+          (ch) =>
+            typeof ch?.id !== 'string' ||
+            !ch.id.trim() ||
+            typeof ch.title !== 'string' ||
+            ch.title.trim().length < 2 ||
+            typeof ch.completed !== 'boolean' ||
+            (ch.durationMinutes !== undefined &&
+              (typeof ch.durationMinutes !== 'number' ||
+                !Number.isFinite(ch.durationMinutes) ||
+                ch.durationMinutes <= 0)),
+        )
       ) {
-        sendProblem(res, 400, 'Chapters must be a non-empty list with valid titles', {
+        sendProblem(res, 400, 'Chapters must be a non-empty list with valid fields', {
           instance: req.originalUrl,
-          errors: [{ pointer: '/chapters', detail: 'Must be non-empty with valid titles' }],
+          errors: [{ pointer: '/chapters', detail: 'Must be non-empty with valid fields' }],
         });
         return;
       }
@@ -142,8 +163,14 @@ export function createCoursesRouter(): Router {
 
   router.post('/course-templates', requireManager, (req, res) => {
     const payload = req.body as Partial<Omit<CourseTemplate, 'id'>>;
-    if (!payload.title?.trim() || !payload.category?.trim() || !payload.chapters?.length) {
-      sendProblem(res, 400, 'Title, category, and at least one chapter are required', {
+    if (
+      !payload.title?.trim() ||
+      !payload.category?.trim() ||
+      !Array.isArray(payload.chapters) ||
+      payload.chapters.length === 0 ||
+      payload.chapters.some((ch) => typeof ch?.title !== 'string' || ch.title.trim().length < 2)
+    ) {
+      sendProblem(res, 400, 'Title, category, and at least one valid chapter are required', {
         instance: req.originalUrl,
       });
       return;
@@ -162,8 +189,14 @@ export function createCoursesRouter(): Router {
   router.patch('/course-templates/:id', requireManager, (req, res) => {
     const id = String(req.params['id']);
     const payload = req.body as Partial<Omit<CourseTemplate, 'id'>>;
-    if (!payload.title?.trim() || !payload.category?.trim() || !payload.chapters?.length) {
-      sendProblem(res, 400, 'Title, category, and at least one chapter are required', {
+    if (
+      !payload.title?.trim() ||
+      !payload.category?.trim() ||
+      !Array.isArray(payload.chapters) ||
+      payload.chapters.length === 0 ||
+      payload.chapters.some((ch) => typeof ch?.title !== 'string' || ch.title.trim().length < 2)
+    ) {
+      sendProblem(res, 400, 'Title, category, and at least one valid chapter are required', {
         instance: req.originalUrl,
       });
       return;

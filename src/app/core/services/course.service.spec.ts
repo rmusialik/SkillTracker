@@ -64,7 +64,8 @@ describe('CourseService', () => {
   });
 
   it('prepends created course to myCourses when scope is mine', () => {
-    service.myCourses.set([baseCourse]);
+    service.loadMyCourses().subscribe();
+    httpMock.expectOne('/api/courses').flush([baseCourse]);
     const payload: CreateCourseRequest = {
       userId: 'u-2',
       title: 'TypeScript',
@@ -87,7 +88,8 @@ describe('CourseService', () => {
   });
 
   it('prepends created course to teamCourses when scope is team', () => {
-    service.teamCourses.set([baseCourse]);
+    service.loadTeamCourses().subscribe();
+    httpMock.expectOne('/api/courses?scope=team').flush([baseCourse]);
     const payload: CreateCourseRequest = {
       userId: 'u-3',
       title: 'Docker',
@@ -110,8 +112,10 @@ describe('CourseService', () => {
 
   it('patches course chapters and updates matching course in both myCourses and teamCourses', () => {
     const otherCourse: Course = { ...baseCourse, id: 'c-99', title: 'Other' };
-    service.myCourses.set([baseCourse, otherCourse]);
-    service.teamCourses.set([baseCourse]);
+    service.loadMyCourses().subscribe();
+    httpMock.expectOne('/api/courses').flush([baseCourse, otherCourse]);
+    service.loadTeamCourses().subscribe();
+    httpMock.expectOne('/api/courses?scope=team').flush([baseCourse]);
 
     const updatedChapters = [{ id: 'ch-1', title: 'Intro', durationMinutes: 30, completed: true }];
     const updatedCourse: Course = {
@@ -143,7 +147,8 @@ describe('CourseService', () => {
   });
 
   it('saves a new template and appends it to templates signal', () => {
-    service.templates.set([baseTemplate]);
+    service.loadTemplates().subscribe();
+    httpMock.expectOne('/api/course-templates').flush([baseTemplate]);
     const payload: Omit<CourseTemplate, 'id'> = {
       title: 'Testing',
       category: 'QA',
@@ -164,7 +169,8 @@ describe('CourseService', () => {
 
   it('updates an existing template in place via PATCH /api/course-templates/:id', () => {
     const secondTemplate: CourseTemplate = { ...baseTemplate, id: 'tpl-2', title: 'Keep' };
-    service.templates.set([baseTemplate, secondTemplate]);
+    service.loadTemplates().subscribe();
+    httpMock.expectOne('/api/course-templates').flush([baseTemplate, secondTemplate]);
 
     const updated: CourseTemplate = { ...baseTemplate, title: 'RxJS Updated' };
     service
@@ -185,7 +191,8 @@ describe('CourseService', () => {
 
   it('deletes a template via DELETE /api/course-templates/:id and removes it from templates', () => {
     const secondTemplate: CourseTemplate = { ...baseTemplate, id: 'tpl-2', title: 'Keep' };
-    service.templates.set([baseTemplate, secondTemplate]);
+    service.loadTemplates().subscribe();
+    httpMock.expectOne('/api/course-templates').flush([baseTemplate, secondTemplate]);
 
     service.deleteTemplate('tpl-1').subscribe();
 
@@ -197,9 +204,12 @@ describe('CourseService', () => {
   });
 
   it('clears myCourses, teamCourses, and templates on reset', () => {
-    service.myCourses.set([baseCourse]);
-    service.teamCourses.set([baseCourse]);
-    service.templates.set([baseTemplate]);
+    service.loadMyCourses().subscribe();
+    httpMock.expectOne('/api/courses').flush([baseCourse]);
+    service.loadTeamCourses().subscribe();
+    httpMock.expectOne('/api/courses?scope=team').flush([baseCourse]);
+    service.loadTemplates().subscribe();
+    httpMock.expectOne('/api/course-templates').flush([baseTemplate]);
 
     service.reset();
 

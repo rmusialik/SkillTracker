@@ -20,6 +20,10 @@ export const authRepository = {
       .all() as unknown as User[];
   },
 
+  userExists(id: string): boolean {
+    return Boolean(db.prepare('SELECT 1 FROM users WHERE id = ?').get(id));
+  },
+
   pruneExpiredSessions(nowIso: string): void {
     db.prepare('DELETE FROM sessions WHERE expires_at IS NOT NULL AND expires_at <= ?').run(nowIso);
   },

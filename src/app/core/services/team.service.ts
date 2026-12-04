@@ -7,13 +7,15 @@ import { User } from '../models/user.model';
 export class TeamService {
   private readonly http = inject(HttpClient);
 
-  readonly members = signal<User[]>([]);
+  private readonly _members = signal<User[]>([]);
+
+  readonly members = this._members.asReadonly();
 
   loadMembers(): Observable<User[]> {
-    return this.http.get<User[]>('/api/users').pipe(tap((users) => this.members.set(users)));
+    return this.http.get<User[]>('/api/users').pipe(tap((users) => this._members.set(users)));
   }
 
   reset(): void {
-    this.members.set([]);
+    this._members.set([]);
   }
 }

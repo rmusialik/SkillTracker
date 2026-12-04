@@ -72,6 +72,10 @@ export const skillsRepository = {
     return result.changes > 0;
   },
 
+  skillExists(id: string): boolean {
+    return Boolean(db.prepare('SELECT 1 FROM skills WHERE id = ?').get(id));
+  },
+
   findAllTags(): string[] {
     const rows = db.prepare('SELECT name FROM tags ORDER BY name').all() as unknown as {
       name: string;
@@ -98,9 +102,12 @@ export const skillsRepository = {
     });
   },
 
-  deleteTagCascade(tagName: string): void {
-    withTransaction(() => {
-      db.prepare('DELETE FROM tags WHERE name = ?').run(tagName);
+  deleteTagCascade(tagName: string): boolean {
+    return withTransaction(() => {
+      const result = db.prepare('DELETE FROM tags WHERE name = ?').run(tagName);
+      if (result.changes === 0) {
+        return false;
+      }
       const allSkills = db.prepare('SELECT id, categories_json FROM skills').all() as unknown as {
         id: string;
         categories_json: string;
@@ -112,6 +119,7 @@ export const skillsRepository = {
           updateSkill.run(JSON.stringify(cats.filter((c) => c !== tagName)), row.id);
         }
       }
+      return true;
     });
   },
 

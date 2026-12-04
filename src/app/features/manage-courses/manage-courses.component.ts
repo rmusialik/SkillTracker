@@ -78,6 +78,9 @@ export class ManageCoursesComponent implements OnInit {
   }
 
   onSaveTemplate(payload: Omit<CourseTemplate, 'id'>): void {
+    if (this.saving()) {
+      return;
+    }
     this.saving.set(true);
     const editing = this.editingTemplate();
     const req$ = editing

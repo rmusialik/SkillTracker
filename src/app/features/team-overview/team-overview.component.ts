@@ -141,6 +141,9 @@ export class TeamOverviewComponent implements OnInit {
   }
 
   onAssignCourse(payload: CreateCourseRequest): void {
+    if (this.isAssigning()) {
+      return;
+    }
     this.isAssigning.set(true);
     this.courseService.addCourse(payload, 'team').subscribe({
       next: () => {

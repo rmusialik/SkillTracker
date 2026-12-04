@@ -130,6 +130,9 @@ export class MyLearningComponent implements OnInit {
   }
 
   onAddCourse(payload: CreateCourseRequest): void {
+    if (this.isSaving()) {
+      return;
+    }
     this.isSaving.set(true);
     this.courseService.addCourse(payload, 'mine').subscribe({
       next: () => {

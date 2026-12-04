@@ -1,8 +1,15 @@
 import { Router } from 'express';
-import { CreateRolePresetRequest, UpdateSkillRequest } from '../../app/core/models/skill.model';
+import {
+  CreateRolePresetRequest,
+  SkillLevel,
+  UpdateSkillRequest,
+} from '../../app/core/models/skill.model';
 import { AuthenticatedRequest, requireManager, requireUser } from '../middleware/auth.middleware';
 import { sendProblem } from '../problem-detail';
+import { authRepository } from '../repositories/auth.repository';
 import { skillsRepository } from '../repositories/skills.repository';
+
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 export function createSkillsRouter(): Router {
   const router = Router();
@@ -22,7 +29,16 @@ export function createSkillsRouter(): Router {
   router.patch('/skills', (req: AuthenticatedRequest, res) => {
     const currentUser = requireUser(req);
     const { userId, skillId, level } = req.body as Partial<UpdateSkillRequest>;
-    if (!userId || !skillId || level === undefined || level < 0 || level > 10) {
+    if (
+      typeof userId !== 'string' ||
+      !userId.trim() ||
+      typeof skillId !== 'string' ||
+      !skillId.trim() ||
+      typeof level !== 'number' ||
+      !Number.isInteger(level) ||
+      level < 0 ||
+      level > 10
+    ) {
       sendProblem(res, 400, 'Invalid skill update payload', { instance: req.originalUrl });
       return;
     }
@@ -34,7 +50,12 @@ export function createSkillsRouter(): Router {
       return;
     }
 
-    res.json(skillsRepository.upsertMemberSkill(userId, skillId, level));
+    if (!authRepository.userExists(userId) || !skillsRepository.skillExists(skillId)) {
+      sendProblem(res, 404, 'User or skill not found', { instance: req.originalUrl });
+      return;
+    }
+
+    res.json(skillsRepository.upsertMemberSkill(userId, skillId, level as SkillLevel));
   });
 
   router.post('/skills', requireManager, (req, res) => {
@@ -102,8 +123,11 @@ export function createSkillsRouter(): Router {
   });
 
   router.delete('/tags/:name', requireManager, (req, res) => {
-    const tagName = decodeURIComponent(String(req.params['name']));
-    skillsRepository.deleteTagCascade(tagName);
+    const tagName = String(req.params['name']);
+    if (!skillsRepository.deleteTagCascade(tagName)) {
+      sendProblem(res, 404, 'Tag not found', { instance: req.originalUrl });
+      return;
+    }
     res.status(204).end();
   });
 
@@ -171,8 +195,14 @@ export function createSkillsRouter(): Router {
       midpoint?: number;
     };
     const resolvedName = (label ?? name)?.trim();
-    if (!resolvedName || !lowColor || !highColor) {
-      sendProblem(res, 400, 'Preset name, lowColor, and highColor are required', {
+    if (
+      !resolvedName ||
+      typeof lowColor !== 'string' ||
+      !HEX_COLOR_RE.test(lowColor) ||
+      typeof highColor !== 'string' ||
+      !HEX_COLOR_RE.test(highColor)
+    ) {
+      sendProblem(res, 400, 'Preset name and valid #RRGGBB lowColor/highColor are required', {
         instance: req.originalUrl,
       });
       return;

@@ -8,11 +8,13 @@ export class ThemeService {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly document = inject(DOCUMENT);
 
-  readonly isDark = signal<boolean>(this.loadInitialTheme());
+  private readonly _isDark = signal<boolean>(this.loadInitialTheme());
+
+  readonly isDark = this._isDark.asReadonly();
 
   constructor() {
     effect(() => {
-      const dark = this.isDark();
+      const dark = this._isDark();
       if (isPlatformBrowser(this.platformId)) {
         this.document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
       }
@@ -20,8 +22,8 @@ export class ThemeService {
   }
 
   toggle(): void {
-    const next = !this.isDark();
-    this.isDark.set(next);
+    const next = !this._isDark();
+    this._isDark.set(next);
     if (isPlatformBrowser(this.platformId)) {
       try {
         localStorage.setItem(THEME_STORAGE_KEY, next ? 'dark' : 'light');

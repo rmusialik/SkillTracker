@@ -70,6 +70,9 @@ export class ManageSkillsComponent implements OnInit {
   }
 
   onCreateTag(): void {
+    if (this.savingTag()) {
+      return;
+    }
     if (this.newTagControl.invalid) {
       this.newTagControl.markAsTouched();
       return;
@@ -147,6 +150,9 @@ export class ManageSkillsComponent implements OnInit {
   }
 
   onSubmit(): void {
+    if (this.saving()) {
+      return;
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;

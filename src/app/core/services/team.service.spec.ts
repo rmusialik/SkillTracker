@@ -56,7 +56,8 @@ describe('TeamService', () => {
   });
 
   it('propagates HTTP error without overwriting existing members', () => {
-    service.members.set([sampleUsers[0]]);
+    service.loadMembers().subscribe();
+    httpMock.expectOne('/api/users').flush([sampleUsers[0]]);
 
     let errorStatus: number | undefined;
     service.loadMembers().subscribe({

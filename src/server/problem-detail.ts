@@ -6,6 +6,7 @@ const STATUS_DEFAULTS: Record<number, { type: string; title: string }> = {
   401: { type: 'https://skilltrack.local/errors/unauthorized', title: 'Unauthorized' },
   403: { type: 'https://skilltrack.local/errors/forbidden', title: 'Forbidden' },
   404: { type: 'https://skilltrack.local/errors/not-found', title: 'Not Found' },
+  413: { type: 'https://skilltrack.local/errors/payload-too-large', title: 'Payload Too Large' },
   429: { type: 'https://skilltrack.local/errors/rate-limited', title: 'Too Many Requests' },
   500: { type: 'https://skilltrack.local/errors/internal-error', title: 'Internal Server Error' },
 };

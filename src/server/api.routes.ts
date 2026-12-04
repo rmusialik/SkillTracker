@@ -21,6 +21,18 @@ export function createApiRouter(): Router {
 
   router.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
     void _next;
+    const bodyErr = err as { type?: string; status?: number } | null;
+    if (
+      bodyErr?.type === 'entity.parse.failed' ||
+      (err instanceof SyntaxError && bodyErr?.status === 400)
+    ) {
+      sendProblem(res, 400, 'Malformed JSON request body', { instance: req.originalUrl });
+      return;
+    }
+    if (bodyErr?.type === 'entity.too.large' || bodyErr?.status === 413) {
+      sendProblem(res, 413, 'Request body exceeds 100kb limit', { instance: req.originalUrl });
+      return;
+    }
     console.error('Unhandled API error:', err);
     sendProblem(res, 500, 'Internal server error', { instance: req.originalUrl });
   });
