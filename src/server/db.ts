@@ -15,11 +15,26 @@ import {
 const require = createRequire(import.meta.url);
 const { DatabaseSync } = require('node:sqlite') as { DatabaseSync: typeof DatabaseSyncType };
 
-const dbPath = process.env['DB_PATH'] || join(process.cwd(), 'data', 'skilltrack.db');
+const defaultDbPath = process.env['WEBSITE_SITE_NAME']
+  ? join(process.env['HOME'] || '/home', 'data', 'skilltrack.db')
+  : join(process.cwd(), 'data', 'skilltrack.db');
+const dbPath = process.env['DB_PATH'] || defaultDbPath;
 mkdirSync(dirname(dbPath), { recursive: true });
 
 export const db = new DatabaseSync(dbPath);
 db.exec('PRAGMA foreign_keys = ON;');
+
+export function withTransaction<T>(fn: () => T): T {
+  db.exec('BEGIN');
+  try {
+    const result = fn();
+    db.exec('COMMIT');
+    return result;
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+}
 
 export function hashPassword(password: string): string {
   const salt = randomBytes(16).toString('hex');
@@ -306,15 +321,23 @@ function syncSeedUsersAndSkills(): void {
   );
   const insertTag = db.prepare('INSERT OR IGNORE INTO tags (name) VALUES (?)');
 
-  db.exec('BEGIN');
-  try {
+  withTransaction(() => {
     for (const u of MOCK_USERS) {
       if (!existingUserIds.has(u.id)) {
         insertUser.run(u.id, u.name, u.email, hashPassword(u.password), u.role, u.title);
       }
     }
-    for (const ms of MOCK_MEMBER_SKILLS) {
-      insertMemberSkill.run(ms.userId, ms.skillId, ms.level);
+    const memberSkillsSeeded = db
+      .prepare('SELECT value FROM schema_meta WHERE key = ?')
+      .get('member_skills_seeded_v1') as { value: string } | undefined;
+    if (!memberSkillsSeeded) {
+      for (const ms of MOCK_MEMBER_SKILLS) {
+        insertMemberSkill.run(ms.userId, ms.skillId, ms.level);
+      }
+      db.prepare('INSERT OR REPLACE INTO schema_meta (key, value) VALUES (?, ?)').run(
+        'member_skills_seeded_v1',
+        '1',
+      );
     }
     insertCourseTemplatesOnce();
     const existingTagCount = (
@@ -328,11 +351,7 @@ function syncSeedUsersAndSkills(): void {
       }
       insertTag.run('Security');
     }
-    db.exec('COMMIT');
-  } catch (err) {
-    db.exec('ROLLBACK');
-    throw err;
-  }
+  });
 }
 
 function seedIfEmpty(): void {
@@ -342,8 +361,7 @@ function seedIfEmpty(): void {
     return;
   }
 
-  db.exec('BEGIN');
-  try {
+  withTransaction(() => {
     const insertUser = db.prepare(
       'INSERT INTO users (id, name, email, password_hash, role, title) VALUES (?, ?, ?, ?, ?, ?)',
     );
@@ -375,7 +393,7 @@ function seedIfEmpty(): void {
         c.userId,
         c.title,
         c.category,
-        JSON.stringify(c.skillIds),
+        '[]',
         JSON.stringify(c.chapters),
         c.status,
         c.progressPercent,
@@ -393,6 +411,10 @@ function seedIfEmpty(): void {
     for (const ms of MOCK_MEMBER_SKILLS) {
       insertMemberSkill.run(ms.userId, ms.skillId, ms.level);
     }
+    db.prepare('INSERT OR REPLACE INTO schema_meta (key, value) VALUES (?, ?)').run(
+      'member_skills_seeded_v1',
+      '1',
+    );
 
     const insertPreset = db.prepare(
       'INSERT INTO role_presets (id, name, requirements_json) VALUES (?, ?, ?)',
@@ -401,19 +423,14 @@ function seedIfEmpty(): void {
       'INSERT OR IGNORE INTO role_preset_requirements (preset_id, skill_id, target_level) VALUES (?, ?, ?)',
     );
     for (const p of MOCK_ROLE_PRESETS) {
-      insertPreset.run(p.id, p.name, JSON.stringify(p.requirements));
+      insertPreset.run(p.id, p.name, '[]');
       for (const req of p.requirements) {
         insertPresetReq.run(p.id, req.skillId, req.targetLevel);
       }
     }
 
     insertCourseTemplatesOnce();
-
-    db.exec('COMMIT');
-  } catch (err) {
-    db.exec('ROLLBACK');
-    throw err;
-  }
+  });
 }
 
 initSchema();

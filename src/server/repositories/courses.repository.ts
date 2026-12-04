@@ -6,7 +6,7 @@ import {
   CourseTemplate,
   CreateCourseChapterInput,
 } from '../../app/core/models/course.model';
-import { db } from '../db';
+import { db, withTransaction } from '../db';
 
 interface CourseRow {
   id: string;
@@ -152,8 +152,7 @@ export const coursesRepository = {
     const id = `c-${randomUUID().slice(0, 8)}`;
     const validSkillIds = filterValidSkillIds(input.skillIds);
 
-    db.exec('BEGIN');
-    try {
+    withTransaction(() => {
       db.prepare(
         'INSERT INTO courses (id, user_id, title, category, skill_ids_json, chapters_json, status, progress_percent, due_date, assigned_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
@@ -161,7 +160,7 @@ export const coursesRepository = {
         input.userId,
         input.title,
         input.category,
-        JSON.stringify(validSkillIds),
+        '[]',
         JSON.stringify(input.chapters),
         'not-started',
         0,
@@ -174,11 +173,7 @@ export const coursesRepository = {
       for (const skillId of validSkillIds) {
         insertSkill.run(id, skillId);
       }
-      db.exec('COMMIT');
-    } catch (err) {
-      db.exec('ROLLBACK');
-      throw err;
-    }
+    });
 
     return {
       id,
@@ -224,50 +219,31 @@ export const coursesRepository = {
       skillIds: validSkillIds,
     };
 
-    db.exec('BEGIN');
-    try {
+    withTransaction(() => {
       db.prepare(
         'INSERT INTO course_templates (id, title, category, skill_ids_json, chapters_json) VALUES (?, ?, ?, ?, ?)',
-      ).run(
-        created.id,
-        created.title,
-        created.category,
-        JSON.stringify(validSkillIds),
-        JSON.stringify(created.chapters),
-      );
+      ).run(created.id, created.title, created.category, '[]', JSON.stringify(created.chapters));
       const insertSkill = db.prepare(
         'INSERT OR IGNORE INTO course_template_skills (template_id, skill_id) VALUES (?, ?)',
       );
       for (const skillId of validSkillIds) {
         insertSkill.run(created.id, skillId);
       }
-      db.exec('COMMIT');
-    } catch (err) {
-      db.exec('ROLLBACK');
-      throw err;
-    }
+    });
     return created;
   },
 
   updateTemplate(id: string, input: Omit<CourseTemplate, 'id'>): CourseTemplate | null {
     const validSkillIds = filterValidSkillIds(input.skillIds);
 
-    db.exec('BEGIN');
-    try {
+    const updated = withTransaction(() => {
       const result = db
         .prepare(
           'UPDATE course_templates SET title = ?, category = ?, skill_ids_json = ?, chapters_json = ? WHERE id = ?',
         )
-        .run(
-          input.title,
-          input.category,
-          JSON.stringify(validSkillIds),
-          JSON.stringify(input.chapters),
-          id,
-        );
+        .run(input.title, input.category, '[]', JSON.stringify(input.chapters), id);
       if (result.changes === 0) {
-        db.exec('ROLLBACK');
-        return null;
+        return false;
       }
 
       db.prepare('DELETE FROM course_template_skills WHERE template_id = ?').run(id);
@@ -277,13 +253,10 @@ export const coursesRepository = {
       for (const skillId of validSkillIds) {
         insertSkill.run(id, skillId);
       }
-      db.exec('COMMIT');
-    } catch (err) {
-      db.exec('ROLLBACK');
-      throw err;
-    }
+      return true;
+    });
 
-    return { id, ...input, skillIds: validSkillIds };
+    return updated ? { id, ...input, skillIds: validSkillIds } : null;
   },
 
   deleteTemplate(id: string): boolean {

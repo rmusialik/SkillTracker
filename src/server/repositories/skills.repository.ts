@@ -7,7 +7,7 @@ import {
   SkillRequirement,
 } from '../../app/core/models/skill.model';
 import { GradientPreset } from '../../app/shared/utils/color-gradient';
-import { db } from '../db';
+import { db, withTransaction } from '../db';
 
 export const skillsRepository = {
   findAllDefinitions(): SkillDefinition[] {
@@ -80,8 +80,7 @@ export const skillsRepository = {
   },
 
   createTagAndAttach(name: string, skillIds: string[]): void {
-    db.exec('BEGIN');
-    try {
+    withTransaction(() => {
       db.prepare('INSERT OR IGNORE INTO tags (name) VALUES (?)').run(name);
       if (skillIds.length > 0) {
         const getSkill = db.prepare('SELECT id, categories_json FROM skills WHERE id = ?');
@@ -96,16 +95,11 @@ export const skillsRepository = {
           }
         }
       }
-      db.exec('COMMIT');
-    } catch (err) {
-      db.exec('ROLLBACK');
-      throw err;
-    }
+    });
   },
 
   deleteTagCascade(tagName: string): void {
-    db.exec('BEGIN');
-    try {
+    withTransaction(() => {
       db.prepare('DELETE FROM tags WHERE name = ?').run(tagName);
       const allSkills = db.prepare('SELECT id, categories_json FROM skills').all() as unknown as {
         id: string;
@@ -118,11 +112,7 @@ export const skillsRepository = {
           updateSkill.run(JSON.stringify(cats.filter((c) => c !== tagName)), row.id);
         }
       }
-      db.exec('COMMIT');
-    } catch (err) {
-      db.exec('ROLLBACK');
-      throw err;
-    }
+    });
   },
 
   findAllRolePresets(): RoleSkillPreset[] {
@@ -173,12 +163,11 @@ export const skillsRepository = {
       requirements: validReqs,
     };
 
-    db.exec('BEGIN');
-    try {
+    withTransaction(() => {
       db.prepare('INSERT INTO role_presets (id, name, requirements_json) VALUES (?, ?, ?)').run(
         created.id,
         created.name,
-        JSON.stringify(validReqs),
+        '[]',
       );
       const insertReq = db.prepare(
         'INSERT OR IGNORE INTO role_preset_requirements (preset_id, skill_id, target_level) VALUES (?, ?, ?)',
@@ -186,11 +175,7 @@ export const skillsRepository = {
       for (const req of validReqs) {
         insertReq.run(created.id, req.skillId, req.targetLevel);
       }
-      db.exec('COMMIT');
-    } catch (err) {
-      db.exec('ROLLBACK');
-      throw err;
-    }
+    });
 
     return created;
   },
